@@ -177,6 +177,9 @@ class Board:
         return max([diffr, diffg, diffy])
 
     def find_path(self):
+        self.g_score.clear()
+        self.f_score.clear()
+        self.came_from.clear()
         start = self.get_node()
         finish = self.get_finish()
         open_set = [start]
