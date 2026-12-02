@@ -2,6 +2,38 @@ import pygame
 from constants import RED, GREEN, YELLOW, GRAY, WHITE, BLACK, SQSIZE, SQPADDING
 from board import Board
 
+
+class _FreetypeFont:
+    """Minimal pygame.font.Font-compatible wrapper around pygame._freetype."""
+
+    def __init__(self, size):
+        import pygame._freetype as freetype
+
+        if not freetype.get_init():
+            freetype.init()
+        resolution = max(int(freetype.get_default_resolution() * 0.6875), 1)
+        self._font = freetype.Font(None, size=max(size, 1), resolution=resolution)
+        self._font.strength = 1.0 / 12.0
+        self._font.kerning = False
+        self._font.origin = True
+        self._font.pad = True
+        self._font.ucs4 = True
+
+    def render(self, text, antialias, color, background=None):
+        self._font.antialiased = bool(antialias)
+        surface, _ = self._font.render("" if text is None else text, color, background)
+        return surface
+
+
+def _load_font(size):
+    """Return a default font, falling back to pygame._freetype if pygame.font is unavailable."""
+    if pygame.font:
+        if not pygame.font.get_init():
+            pygame.font.init()
+        return pygame.font.Font(None, size)
+    return _FreetypeFont(size)
+
+
 class DisplayBoard:
 
     def __init__(self, board: Board):
@@ -52,8 +84,8 @@ class DisplayBoard:
         overlay.fill((0, 0, 0, 165))
         self.win.blit(overlay, (0, 0))
 
-        title_font = pygame.font.Font(None, 32)
-        btn_font = pygame.font.Font(None, 26)
+        title_font = _load_font(32)
+        btn_font = _load_font(26)
 
         title = title_font.render("Choose Mode", True, WHITE)
         self.win.blit(title, title.get_rect(center=(self.width // 2, self.height // 2 - 52)))
@@ -78,7 +110,7 @@ class DisplayBoard:
 
     def draw_status_banner(self, message):
         """Draw a centered status banner over the current board."""
-        font = pygame.font.Font(None, 28)
+        font = _load_font(28)
         txt = font.render(message, True, WHITE)
         pad_x, pad_y = 20, 10
         box = pygame.Rect(0, 0, txt.get_width() + pad_x * 2, txt.get_height() + pad_y * 2)
